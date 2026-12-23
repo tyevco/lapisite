@@ -15,7 +15,7 @@ pc-setup:
       6. ujust pc-ssh GITHUB_USER
                               remote login, also your way in if graphics break
       7. ujust pc-wol         let the Deck wake this PC
-      8. ujust pc-apps        Blender, Godot, KiCad, FreeCAD, OBS, Bedrock launcher
+      8. ujust pc-apps        Blender, Godot, KiCad, FreeCAD, OBS
       9. ujust pc-ubuntu-box  an Ubuntu container with GPU access for dev tools
      10. ujust pc-claude      Claude Code, in your home folder
      11. ujust pc-herdr       Herdr app and herdr-core, for running coding agents

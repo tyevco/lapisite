@@ -4,4 +4,3 @@ org.godotengine.Godot
 org.kicad.KiCad
 org.freecad.FreeCAD
 com.obsproject.Studio
-io.mrarm.mcpelauncher
