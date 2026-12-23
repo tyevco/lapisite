@@ -1,0 +1,7 @@
+# Installed by "ujust pc-apps". Remove any you don't want.
+org.blender.Blender
+org.godotengine.Godot
+org.kicad.KiCad
+org.freecad.FreeCAD
+com.obsproject.Studio
+io.mrarm.mcpelauncher

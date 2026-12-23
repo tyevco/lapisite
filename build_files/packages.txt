@@ -1,0 +1,14 @@
+# Fedora packages added to the image, one per line.
+# Only put things here that must live on the host. Project tools belong in
+# containers, and desktop apps belong in Flatpak.
+
+git
+git-lfs
+gh
+uv
+wol
+
+# Talking to hardware boards (these also bring USB access rules)
+openocd
+dfu-util
+stlink

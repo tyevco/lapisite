@@ -1,0 +1,15 @@
+# Let the logged-in user flash common boards without sudo.
+ACTION=="remove", GOTO="boards_end"
+
+# Raspberry Pi RP2040 / RP2350, in bootloader mode and running
+SUBSYSTEM=="usb", ATTR{idVendor}=="2e8a", TAG+="uaccess"
+
+# Serial ports: Pi Pico, Espressif, CP210x, CH340, FTDI, Arduino
+SUBSYSTEM=="tty", ATTRS{idVendor}=="2e8a", TAG+="uaccess"
+SUBSYSTEM=="tty", ATTRS{idVendor}=="303a", TAG+="uaccess"
+SUBSYSTEM=="tty", ATTRS{idVendor}=="10c4", TAG+="uaccess"
+SUBSYSTEM=="tty", ATTRS{idVendor}=="1a86", TAG+="uaccess"
+SUBSYSTEM=="tty", ATTRS{idVendor}=="0403", TAG+="uaccess"
+SUBSYSTEM=="tty", ATTRS{idVendor}=="2341", TAG+="uaccess"
+
+LABEL="boards_end"

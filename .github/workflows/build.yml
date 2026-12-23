@@ -1,0 +1,120 @@
+name: Build image
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["**/README.md"]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: "5 10 * * 1,4" # Mondays and Thursdays, to pick up Bazzite updates
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 90
+    permissions:
+      contents: read
+      packages: write
+    env:
+      # Pull requests are built and checked, but never published.
+      PUBLISH: ${{ github.event_name != 'pull_request' && github.ref_name == github.event.repository.default_branch }}
+      HAS_SIGNING_KEY: ${{ secrets.SIGNING_SECRET != '' }}
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Check scripts
+        run: shellcheck build_files/*.sh
+
+      # Images only accept signed updates once cosign.pub exists, so publishing
+      # an unsigned one would leave the PC unable to update.
+      - name: Check signing setup
+        if: env.PUBLISH == 'true'
+        run: |
+          if [[ -f cosign.pub && "${HAS_SIGNING_KEY}" != "true" ]]; then
+            echo "::error::cosign.pub is committed but the SIGNING_SECRET secret is missing."
+            exit 1
+          fi
+
+      - name: Free disk space
+        uses: ublue-os/remove-unwanted-software@695eb75bc387dbcd9685a8e72d23439d8686cba6
+
+      - name: Set image name
+        run: |
+          ref="ghcr.io/${GITHUB_REPOSITORY,,}"
+          echo "IMAGE_REF=${ref}" >> "${GITHUB_ENV}"
+
+      - name: Build
+        run: |
+          podman build --pull=newer \
+            --build-arg "IMAGE_REF=${IMAGE_REF}" \
+            --label "org.opencontainers.image.title=${GITHUB_REPOSITORY#*/}" \
+            --label "org.opencontainers.image.source=${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}" \
+            --label "org.opencontainers.image.revision=${GITHUB_SHA}" \
+            --tag localhost/raw:latest .
+
+      # Re-splits the layers so the PC downloads less on each update.
+      - name: Rechunk
+        run: |
+          set -euo pipefail
+          out="$(mktemp -d ./image_chunkah_XXXXXX)"
+          config="$(mktemp)"
+          podman inspect localhost/raw:latest > "${config}"
+          podman run --rm \
+            --mount=type=image,src=localhost/raw:latest,target=/chunkah \
+            -v "${config}:/chunkah-config.json:ro,Z" \
+            -v "${out}:/run/out:Z" \
+            quay.io/coreos/chunkah:latest build \
+            --compressed --max-layers 128 --prune /sysroot/ \
+            --label ostree.commit- --label ostree.final-diffid- \
+            --config /chunkah-config.json \
+            --output oci:/run/out/chunked
+          id="$(podman pull "oci:${out}/chunked")"
+          podman tag "${id}" localhost/final:latest
+          rm -rf "${out}"
+
+      - name: Check the finished image
+        run: |
+          podman run --rm localhost/final:latest bash -c \
+            'bootc container lint && getcap "$(readlink -f /usr/bin/sunshine)" | grep cap_sys_admin'
+
+      - name: Publish
+        id: publish
+        if: env.PUBLISH == 'true'
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          echo "${TOKEN}" | podman login ghcr.io -u "${GITHUB_ACTOR}" --password-stdin
+          # A dated tag gives you a known-good version to go back to.
+          podman push localhost/final:latest "${IMAGE_REF}:$(date -u +%Y%m%d)"
+          podman push --digestfile digest.txt localhost/final:latest "${IMAGE_REF}:latest"
+          echo "digest=$(cat digest.txt)" >> "${GITHUB_OUTPUT}"
+
+      - name: Install cosign
+        if: env.PUBLISH == 'true' && env.HAS_SIGNING_KEY == 'true'
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+        with:
+          cosign-release: v3.1.5
+
+      - name: Sign
+        if: env.PUBLISH == 'true' && env.HAS_SIGNING_KEY == 'true'
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          COSIGN_PRIVATE_KEY: ${{ secrets.SIGNING_SECRET }}
+          COSIGN_PASSWORD: ""
+          DIGEST: ${{ steps.publish.outputs.digest }}
+        run: |
+          echo "${TOKEN}" | cosign login ghcr.io -u "${GITHUB_ACTOR}" --password-stdin
+          # The old bundle format is the one bootc can verify.
+          cosign sign -y --new-bundle-format=false --use-signing-config=false \
+            --key env://COSIGN_PRIVATE_KEY "${IMAGE_REF}@${DIGEST}"
