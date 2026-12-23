@@ -18,6 +18,7 @@ pc-setup:
       8. ujust pc-apps        Blender, Godot, KiCad, FreeCAD, OBS, Bedrock launcher
       9. ujust pc-ubuntu-box  an Ubuntu container with GPU access for dev tools
      10. ujust pc-claude      Claude Code, in your home folder
+     11. ujust pc-herdr       Herdr app and herdr-core, for running coding agents
     EOF
 
 # Check the GPU works on the host and inside containers
@@ -107,3 +108,17 @@ pc-claude:
     curl -fsSL https://claude.ai/install.sh -o "${installer}"
     bash "${installer}"
     echo "Open a new terminal, go to a project folder and run: claude"
+
+# Install the Herdr app and herdr-core in your home folder
+[group("my-pc")]
+pc-herdr:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    installer="$(mktemp)"
+    trap 'rm -f "${installer}"' EXIT
+    # Core first: the app's installer carries on if core fails to install.
+    for part in core app; do
+        curl -fsSL "https://releases.herdr.dev/${part}/install.sh" -o "${installer}"
+        sh "${installer}"
+    done
+    echo "Open Herdr from your apps, or use 'hc' in a new terminal."

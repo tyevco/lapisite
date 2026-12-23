@@ -49,9 +49,9 @@ published and the PC stays on its current version.
 Keep project tools such as CUDA, PyTorch and ComfyUI out of the image. Use a
 container (`ujust pc-ubuntu-box`) or `uv` for each project.
 
-Claude Code (`ujust pc-claude`) installs in your home folder, because it updates
-itself and the image is read-only. Containers made with `ujust pc-ubuntu-box`
-have their own home folder, so install it again inside any you want it in.
+Claude Code (`ujust pc-claude`) and Herdr (`ujust pc-herdr`) install in your home
+folder, because they update themselves and the image is read-only. Containers made with `ujust pc-ubuntu-box`
+have their own home folder, so install them again inside any you want them in.
 
 ## If an update breaks something
 
