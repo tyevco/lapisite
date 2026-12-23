@@ -96,9 +96,11 @@ jobs:
           set -euo pipefail
           echo "${TOKEN}" | podman login ghcr.io -u "${GITHUB_ACTOR}" --password-stdin
           # A dated tag gives you a known-good version to go back to.
-          podman push localhost/final:latest "${IMAGE_REF}:$(date -u +%Y%m%d)"
-          podman push --digestfile digest.txt localhost/final:latest "${IMAGE_REF}:latest"
-          echo "digest=$(cat digest.txt)" >> "${GITHUB_OUTPUT}"
+          # The two pushes can end up with different digests, so record both.
+          podman push --digestfile dated.txt localhost/final:latest "${IMAGE_REF}:$(date -u +%Y%m%d)"
+          podman push --digestfile latest.txt localhost/final:latest "${IMAGE_REF}:latest"
+          echo "dated_digest=$(cat dated.txt)" >> "${GITHUB_OUTPUT}"
+          echo "latest_digest=$(cat latest.txt)" >> "${GITHUB_OUTPUT}"
 
       - name: Install cosign
         if: env.PUBLISH == 'true' && env.HAS_SIGNING_KEY == 'true'
@@ -112,9 +114,14 @@ jobs:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
           COSIGN_PRIVATE_KEY: ${{ secrets.SIGNING_SECRET }}
           COSIGN_PASSWORD: ""
-          DIGEST: ${{ steps.publish.outputs.digest }}
+          DATED_DIGEST: ${{ steps.publish.outputs.dated_digest }}
+          LATEST_DIGEST: ${{ steps.publish.outputs.latest_digest }}
         run: |
+          set -euo pipefail
           echo "${TOKEN}" | cosign login ghcr.io -u "${GITHUB_ACTOR}" --password-stdin
           # The old bundle format is the one bootc can verify.
-          cosign sign -y --new-bundle-format=false --use-signing-config=false \
-            --key env://COSIGN_PRIVATE_KEY "${IMAGE_REF}@${DIGEST}"
+          # Sign the dated tag too, or the PC would refuse to go back to it.
+          for digest in "${DATED_DIGEST}" "${LATEST_DIGEST}"; do
+            cosign sign -y --new-bundle-format=false --use-signing-config=false \
+              --key env://COSIGN_PRIVATE_KEY "${IMAGE_REF}@${digest}"
+          done
