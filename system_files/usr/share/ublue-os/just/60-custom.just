@@ -20,6 +20,7 @@ pc-setup:
      10. ujust pc-claude      Claude Code, in your home folder
      11. ujust pc-herdr       Herdr app and herdr-core, for running coding agents
      12. ujust pc-moshi       control this PC's terminals and agents from your phone
+     13. ujust pc-minecraft   Minecraft Bedrock, or update it (needs 'gh auth login')
     EOF
 
 # Check the GPU works on the host and inside containers
@@ -93,6 +94,37 @@ pc-apps:
     flatpak remote-add --if-not-exists --user flathub https://dl.flathub.org/repo/flathub.flatpakrepo
     mapfile -t apps < <(sed 's/#.*//; s/[[:space:]]//g; /^$/d' /usr/share/lapisite/flatpaks.txt)
     flatpak install --user -y flathub "${apps[@]}"
+
+# Install or update BedrockOnLinux, which runs Minecraft Bedrock for Windows
+[group("my-pc")]
+pc-minecraft:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    repo=Wyze3306/BedrockOnLinux
+    app=io.github.wyze3306.BedrockOnLinux
+    gh auth status >/dev/null 2>&1 || { echo "Run 'gh auth login' first. It is needed to verify the download." >&2; exit 1; }
+    tag="$(gh release view --repo "${repo}" --json tagName --jq .tagName)"
+    installed="$(flatpak info --user "${app}" 2>/dev/null | sed -n 's/^ *Version: //p' || true)"
+    if [[ "${installed}" == "${tag#v}" ]]; then
+        echo "BedrockOnLinux ${installed} is already the latest version."
+        exit 0
+    fi
+    if grep -qxF "${app}" <<<"$(flatpak ps --columns=application)"; then
+        echo "Close Minecraft and BedrockOnLinux first." >&2
+        exit 1
+    fi
+    dir="$(mktemp -d)"
+    trap 'rm -rf "${dir}"' EXIT
+    file="${dir}/BedrockOnLinux-${tag#v}-x86_64.flatpak"
+    echo "Downloading BedrockOnLinux ${tag#v}..."
+    gh release download "${tag}" --repo "${repo}" --pattern "${file##*/}" --dir "${dir}"
+    # Only accept a file built on GitHub by the project's own release workflow.
+    gh attestation verify "${file}" --repo "${repo}" \
+        --signer-workflow "${repo}/.github/workflows/build-app.yml" --deny-self-hosted-runners
+    flatpak remote-add --if-not-exists --user flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+    flatpak install --user -y --or-update "${file}"
+    echo "Open BedrockOnLinux and sign in with the Microsoft account that owns Minecraft."
+    echo "'flatpak update' does not update it; run this again instead."
 
 # Create an Ubuntu container with GPU access; enter it with "distrobox enter NAME"
 [group("my-pc")]
