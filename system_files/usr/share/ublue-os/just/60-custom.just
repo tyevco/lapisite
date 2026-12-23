@@ -17,6 +17,7 @@ pc-setup:
       7. ujust pc-wol         let the Deck wake this PC
       8. ujust pc-apps        Blender, Godot, KiCad, FreeCAD, OBS, Bedrock launcher
       9. ujust pc-ubuntu-box  an Ubuntu container with GPU access for dev tools
+     10. ujust pc-claude      Claude Code, in your home folder
     EOF
 
 # Check the GPU works on the host and inside containers
@@ -95,3 +96,14 @@ pc-apps:
 [group("my-pc")]
 pc-ubuntu-box NAME="ubuntu":
     distrobox create --nvidia --image docker.io/library/ubuntu:24.04 --name {{ quote(NAME) }} --home "$HOME/boxes/"{{ quote(NAME) }}
+
+# Install Claude Code in your home folder, where it can update itself
+[group("my-pc")]
+pc-claude:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    installer="$(mktemp)"
+    trap 'rm -f "${installer}"' EXIT
+    curl -fsSL https://claude.ai/install.sh -o "${installer}"
+    bash "${installer}"
+    echo "Open a new terminal, go to a project folder and run: claude"
