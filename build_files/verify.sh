@@ -4,7 +4,7 @@ set -euo pipefail
 
 fail() { echo "VERIFY FAILED: $*" >&2; exit 1; }
 
-for cmd in steam sunshine faugus-launcher tailscale distrobox podman docker nvidia-smi nvidia-ctk git gh uv openocd; do
+for cmd in steam sunshine faugus-launcher tailscale distrobox podman docker nvidia-smi nvidia-ctk git gh uv mosh-server tmux openocd; do
     command -v "${cmd}" >/dev/null || fail "missing command: ${cmd}"
 done
 

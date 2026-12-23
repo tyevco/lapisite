@@ -19,6 +19,7 @@ pc-setup:
       9. ujust pc-ubuntu-box  an Ubuntu container with GPU access for dev tools
      10. ujust pc-claude      Claude Code, in your home folder
      11. ujust pc-herdr       Herdr app and herdr-core, for running coding agents
+     12. ujust pc-moshi       control this PC's terminals and agents from your phone
     EOF
 
 # Check the GPU works on the host and inside containers
@@ -122,3 +123,36 @@ pc-herdr:
         sh "${installer}"
     done
     echo "Open Herdr from your apps, or use 'hc' in a new terminal."
+
+# Set up the Moshi phone app: SSH, moshi-hook, pairing and agent hooks
+[group("my-pc")]
+pc-moshi:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    command -v mosh-server >/dev/null || { echo "mosh is missing. Run 'ujust update' and reboot first." >&2; exit 1; }
+    installer="$(mktemp)"
+    trap 'rm -f "${installer}"' EXIT
+    curl -fsSL https://getmoshi.app/install.sh -o "${installer}"
+    sh "${installer}"
+    hook="${HOME}/.local/bin/moshi-hook"
+
+    # Pairing adds the phone's key here. Password login stays disabled.
+    mkdir -p ~/.ssh
+    chmod 700 ~/.ssh
+    echo "Turning on SSH (keys only), and keeping your services running while logged out."
+    sudo systemctl enable --now sshd.service
+    sudo loginctl enable-linger "${USER}"
+
+    echo
+    echo "In Moshi, tap Easy Pair and scan this code. Don't share it: it grants access to this PC."
+    "${hook}" host setup
+
+    echo
+    echo "For approvals and notifications, find your pairing token in Moshi under Settings > Setup Guide."
+    read -rsp "Paste the token, or press Enter to skip: " token
+    echo
+    if [[ -n "${token}" ]]; then
+        "${hook}" pair --token "${token}"
+        "${hook}" install
+    fi
+    "${hook}" doctor

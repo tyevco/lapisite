@@ -8,7 +8,7 @@ version at its next update and reboot.
 | Already in Bazzite DX | Added here |
 |---|---|
 | Steam, Lutris, NVIDIA driver | Sunshine, Faugus Launcher |
-| Docker, Podman, Distrobox, VS Code, virt-manager | git, git-lfs, gh, uv |
+| Docker, Podman, Distrobox, VS Code, virt-manager | git, git-lfs, gh, uv, mosh |
 | Tailscale (installed) | Tailscale (switched on), Wake-on-LAN tool |
 | NVIDIA container support | OpenOCD, dfu-util, stlink, USB access for common boards |
 
@@ -79,7 +79,8 @@ Switch back to `:latest` afterwards to get updates again.
 - **Fedora's desktop firewall allows ports above 1024**, so Sunshine works
   without firewall changes. Use Tailscale away from home; don't forward router
   ports to this PC.
-- **SSH is off** until you run `ujust pc-ssh`, and then only accepts keys.
+- **SSH is off** until you run `ujust pc-ssh` or `ujust pc-moshi`, and then only
+  accepts keys. Don't use `tailscale up --ssh`: it stops Moshi's key from working.
 - GitHub pauses scheduled builds after 60 days without activity in a public
   repo. Re-enable them from the Actions tab.
 

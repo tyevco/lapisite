@@ -6,6 +6,7 @@ git
 git-lfs
 gh
 uv
+mosh
 wol
 
 # Talking to hardware boards (these also bring USB access rules)
