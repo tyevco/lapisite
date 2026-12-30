@@ -7,7 +7,7 @@ version at its next update and reboot.
 
 | Already in Bazzite DX | Added here |
 |---|---|
-| Steam, Lutris, NVIDIA driver | Sunshine, Faugus Launcher |
+| Steam, Lutris, NVIDIA driver | Sunshine, Faugus Launcher, Google Chrome |
 | Docker, Podman, Distrobox, VS Code, virt-manager | git, git-lfs, gh, uv, mosh |
 | Tailscale (installed) | Tailscale (switched on), Wake-on-LAN tool |
 | NVIDIA container support | OpenOCD, dfu-util, stlink, USB access for common boards |
