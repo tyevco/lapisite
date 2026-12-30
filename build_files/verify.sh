@@ -14,12 +14,17 @@ caps="$(getcap "$(readlink -f "$(command -v sunshine)")")"
 [[ -f /usr/lib/systemd/user/app-dev.lizardbyte.app.Sunshine.service ]] \
     || fail "the Sunshine service was renamed; update 60-custom.just"
 
+# Chrome lives in /usr and is linked into /opt at boot.
+[[ -x /usr/lib/google/chrome/google-chrome ]] || fail "Chrome is missing from /usr/lib/google"
+/usr/lib/google/chrome/chrome --version || fail "Chrome does not start"
+[[ -f /usr/lib/tmpfiles.d/google-chrome.conf ]] || fail "the Chrome /opt link is missing"
+
 # The NVIDIA module must match the kernel that will boot.
 kernel="$(rpm -q --qf '%{evr}.%{arch}' kernel)"
 modinfo -k "${kernel}" nvidia >/dev/null || fail "no NVIDIA module for kernel ${kernel}"
 
 # Third-party repos must not stay enabled.
-if dnf5 repo list --enabled | grep -iE 'lizardbyte|terra'; then
+if dnf5 repo list --enabled | grep -iE 'lizardbyte|terra|google'; then
     fail "a third-party repo is still enabled"
 fi
 

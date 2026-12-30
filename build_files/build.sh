@@ -15,6 +15,26 @@ dnf5 copr enable -y lizardbyte/stable
 dnf5 install -y Sunshine
 dnf5 copr disable -y lizardbyte/stable
 
+# Google Chrome, from Google's repo. Image builds provide the updates, so the
+# repo and Chrome's own updater job are removed again.
+cat >/etc/yum.repos.d/google-chrome.repo <<'EOF'
+[google-chrome]
+name=google-chrome
+baseurl=https://dl.google.com/linux/chrome/rpm/stable/x86_64/
+enabled=1
+gpgcheck=1
+gpgkey=https://dl.google.com/linux/linux_signing_key.pub
+EOF
+mkdir -p /var/opt
+dnf5 install -y google-chrome-stable
+rm -f /etc/yum.repos.d/google-chrome*.repo /etc/cron.daily/google-chrome
+
+# Chrome installs to /opt, which is really /var/opt, and image updates don't
+# manage /var. Keep it in /usr and link it back at boot.
+mv /var/opt/google /usr/lib/google
+echo 'L+ /var/opt/google - - - - ../../usr/lib/google' \
+    >/usr/lib/tmpfiles.d/google-chrome.conf
+
 # Tailscale does nothing until you run "sudo tailscale up".
 systemctl enable tailscaled.service
 
